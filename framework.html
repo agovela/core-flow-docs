@@ -25,6 +25,8 @@
         <li><a href="app-animhub.html">AnimHub</a></li>
         <li><a href="app-batch.html">Batch</a></li>
         <li><a href="app-character-setup.html">Character Setup</a></li>
+        <li><a href="app-mesh-exporter.html">Mesh Exporter</a></li>
+        <li><a href="app-pose-tool.html">Pose Tool</a></li>
         <li><a href="app-quicklaunch.html">QuickLaunch</a></li>
         <li><a href="app-utilities.html">Utilities</a></li>
       </ul>
@@ -35,12 +37,13 @@
         <li><a href="app-ai-companion.html">AI Companion</a></li>
         <li><a href="ai-showcase.html">AI in Action</a></li>
         <li><a href="api-clips.html">ClipsAPI</a></li>
+        <li><a href="api-meshes.html">MeshExportAPI</a></li>
         <li><a href="api-ai-providers.html">AI Provider Backend</a></li>
       </ul>
     </div>
     <div class="nav-group">
       <h6 class="tier"><span class="tier-index">3</span>Shared Foundation</h6>
-      <ul><li><a href="framework.html" class="active">Framework</a></li></ul>
+      <ul><li><a href="framework.html" class="active">Framework</a></li><li><a href="blender.html">Blender</a></li></ul>
     </div>
   </nav>
 
@@ -644,16 +647,37 @@ self.p4_bar.refresh()   # call after anything that might change P4 state</code><
       <li>Rebuilds the menu (<code>menu.build()</code>) and reinstalls QuickLaunch.</li>
       <li><strong>Refreshes open dockable tools</strong> via a hardcoded registry,
         <code>DOCKABLE_TOOLS</code> &mdash; a tuple of <code>(dotted_module,
-        window_class_attr)</code> pairs. <strong>Any new dockable application needs a
+        window_class_attr)</code> entries, with an optional third element: the
+        window options to rebuild with (the Pose Tool comes back floating at its
+        own size instead of docked). <strong>Any new dockable application needs a
         manual entry added to this tuple to be refresh-aware</strong> &mdash; it is
         not auto-discovered. For each entry already open (checked via
         <code>is_dockable_window_open()</code>), it calls
-        <code>dcc_ui.rebuild_dockable(window_class, area="right")</code> &mdash; the
-        one legitimate caller of that function, since it's the one case that
-        genuinely needs the code to change under an existing window.</li>
+        <code>dcc_ui.rebuild_dockable(window_class, **options)</code> (docked on the
+        right by default) &mdash; the one legitimate caller of that function, since
+        it's the one case that genuinely needs the code to change under an
+        existing window.</li>
     </ol>
     <p>Only tools that are <strong>already open</strong> get rebuilt &mdash; nothing is
     force-launched by a refresh.</p>
+
+    <h2 id="rig-naming-helpers">Rig naming helpers</h2>
+    <p><code>dcc/maya/naming.py</code> is the one place the suite decides how a
+    stored control name maps back to a scene node. Character sets and every
+    Pose Tool item store controls by <strong>short name</strong> &mdash; no
+    namespace, no DAG path &mdash; so the same data works on every referenced
+    copy of a rig.</p>
+    <ul>
+      <li><code>strip_namespace()</code>, <code>namespace_of()</code> and
+        <code>unique_short_names()</code> normalise any form of node name.</li>
+      <li><code>resolve(short_name, namespaces)</code> tries each namespace in
+        order, then a scene-wide lookup that is accepted <strong>only if it is
+        unique</strong>. Ambiguous or missing names come back empty, so callers
+        report them as missing instead of guessing.</li>
+      <li><code>character_namespaces(char)</code> gives a character's search
+        order: its control rig's namespace, then its export asset's, then the
+        character node's own.</li>
+    </ul>
 
     <h2 id="visual-design-system">Visual design system</h2>
     <p><code>dcc/maya/theme.py</code> is CoreTools' own visual identity &mdash; not a

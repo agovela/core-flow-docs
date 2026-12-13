@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Mesh Exporter — Core Flow Tools Docs</title>
+<link rel="stylesheet" href="assets/docs.css">
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar">
+    <div class="brand">
+      <img class="logo" src="assets/img/coreflow-logo.png" alt="">
+      <a href="index.html">Core Flow Tools<span class="tag">Technical Docs</span></a>
+    </div>
+    <div class="case-study-link">
+      <a href="../">&larr; Core Flow Tools Case Study</a>
+    </div>
+    <div class="nav-group">
+      <h6>Overview</h6>
+      <ul><li><a href="index.html">Home</a></li></ul>
+    </div>
+    <div class="nav-group">
+      <h6 class="tier"><span class="tier-index">1</span>Applications</h6>
+      <ul>
+        <li><a href="app-animhub.html">AnimHub</a></li>
+        <li><a href="app-batch.html">Batch</a></li>
+        <li><a href="app-character-setup.html">Character Setup</a></li>
+        <li><a href="app-mesh-exporter.html" class="active">Mesh Exporter</a></li>
+        <li><a href="app-pose-tool.html">Pose Tool</a></li>
+        <li><a href="app-quicklaunch.html">QuickLaunch</a></li>
+        <li><a href="app-utilities.html">Utilities</a></li>
+      </ul>
+    </div>
+    <div class="nav-group">
+      <h6 class="tier"><span class="tier-index">2</span>AI Core</h6>
+      <ul>
+        <li><a href="app-ai-companion.html">AI Companion</a></li>
+        <li><a href="ai-showcase.html">AI in Action</a></li>
+        <li><a href="api-clips.html">ClipsAPI</a></li>
+        <li><a href="api-meshes.html">MeshExportAPI</a></li>
+        <li><a href="api-ai-providers.html">AI Provider Backend</a></li>
+      </ul>
+    </div>
+    <div class="nav-group">
+      <h6 class="tier"><span class="tier-index">3</span>Shared Foundation</h6>
+      <ul><li><a href="framework.html">Framework</a></li><li><a href="blender.html">Blender</a></li></ul>
+    </div>
+  </nav>
+
+  <main class="content">
+    <header class="doc-header">
+      <div class="tier-pill applications">Tier 1 &middot; Applications</div>
+      <div class="kicker">Export</div>
+      <div class="title-row">
+        <h1>Mesh Exporter</h1>
+      </div>
+      <p class="sub" style="margin-top:14px"><code>dcc/maya/asset/exporter_tool/main_window.py</code> &mdash;
+      launched from <strong>Export &gt; CF Mesh Exporter</strong>. Collects meshes
+      into named <strong>export sets</strong> (one FBX file per set), organises them
+      in <strong>groups</strong>, checks them before export, and shows which FBX
+      files are out of date &mdash; with an AI review that explains what's wrong
+      and proposes the fix.</p>
+      <div class="icon-note">Clean-room design. The workflow (export sets, groups,
+      per-set options) is the one studio asset exporters share in general; no code
+      was taken from any of them. The scene data, checks and UI are this project's
+      own.</div>
+    </header>
+
+    <div class="design-goals">
+      <div class="dg-head">Design goals</div>
+      <div class="dg-row">
+        <div class="dg-num">1</div>
+        <div class="dg-label">Problem</div>
+        <p class="dg-body">Exporting props and environment meshes is a long list of
+        small decisions made again for every file &mdash; which objects, which
+        path, move to origin or not, triangulate or not &mdash; and the mistakes
+        (a mirrored mesh, a missing UV set, two sets overwriting one file, an FBX
+        nobody re-exported after an edit) only show up in the engine.</p>
+      </div>
+      <div class="dg-row">
+        <div class="dg-num">2</div>
+        <div class="dg-label">Architectural decision</div>
+        <p class="dg-body">Each export set is a small node in the scene that
+        <em>remembers</em> its objects, path and options, so a re-export is one
+        click. The export never changes the scene: options are FBX flags or
+        temporary transforms put back afterwards. Every set is checked, and
+        fingerprinted against its last export, on every refresh. The AI gets a
+        curated API and a text report of the sets &mdash; never an export
+        button.</p>
+      </div>
+      <div class="dg-row">
+        <div class="dg-num">3</div>
+        <div class="dg-label">Production benefit</div>
+        <p class="dg-body">Problems are visible in the list before export, not after.
+        "Export Changed" re-exports exactly what's out of date. Paths follow one
+        project-wide template and stay valid wherever the project lives on disk.
+        A whole scene can be set up, or reviewed, by asking for it in plain
+        words.</p>
+      </div>
+    </div>
+
+    <div class="diagram-wrap">
+      <svg viewBox="0 0 720 250" xmlns="http://www.w3.org/2000/svg" role="img"
+           aria-label="Mesh Exporter data flow: scene objects go into export sets, organised in groups. Every set is checked and fingerprinted; exporting writes one FBX per set and stores the fingerprint. The AI Companion works on the sets through the MeshExportAPI and reads a text report of them, but cannot export.">
+        <g font-family="'Segoe UI', sans-serif">
+          <rect x="30" y="20" width="190" height="56" rx="8" fill="#26292f" stroke="#3a3d44"></rect>
+          <text x="125" y="44" text-anchor="middle" font-size="12.5" fill="#dcdcdc" font-weight="600">Scene meshes</text>
+          <text x="125" y="62" text-anchor="middle" font-size="10" fill="#8b8e96">any objects, any hierarchy</text>
+
+          <rect x="265" y="20" width="190" height="56" rx="8" fill="#26292f" stroke="#7ad4ff"></rect>
+          <text x="360" y="44" text-anchor="middle" font-size="12.5" fill="#dcdcdc" font-weight="600">Export sets + groups</text>
+          <text x="360" y="62" text-anchor="middle" font-size="10" fill="#8b8e96">path &middot; options &middot; frame range</text>
+
+          <rect x="500" y="20" width="190" height="56" rx="8" fill="#26292f" stroke="#3a3d44"></rect>
+          <text x="595" y="44" text-anchor="middle" font-size="12.5" fill="#dcdcdc" font-weight="600">FBX files</text>
+          <text x="595" y="62" text-anchor="middle" font-size="10" fill="#8b8e96">one per set &middot; P4 checkout</text>
+
+          <rect x="265" y="160" width="190" height="50" rx="8" fill="#26292f" stroke="#7ad4ff"></rect>
+          <text x="360" y="181" text-anchor="middle" font-size="12" fill="#dcdcdc">Checks + fingerprint</text>
+          <text x="360" y="198" text-anchor="middle" font-size="10" fill="#8b8e96">errors &middot; warnings &middot; out of date</text>
+
+          <rect x="30" y="160" width="190" height="50" rx="8" fill="#26292f" stroke="#3a3d44"></rect>
+          <text x="125" y="181" text-anchor="middle" font-size="12" fill="#dcdcdc">AI Companion</text>
+          <text x="125" y="198" text-anchor="middle" font-size="10" fill="#8b8e96">meshes API &middot; no export</text>
+
+          <line x1="220" y1="48" x2="263" y2="48" stroke="#5b8fa8" stroke-width="1.4"></line>
+          <line x1="455" y1="48" x2="498" y2="48" stroke="#5b8fa8" stroke-width="1.4"></line>
+          <text x="476" y="40" text-anchor="middle" font-size="9" fill="#8b8e96">export</text>
+          <line x1="360" y1="76" x2="360" y2="158" stroke="#5b8fa8" stroke-width="1.3"></line>
+          <line x1="595" y1="76" x2="455" y2="175" stroke="#9c85b0" stroke-width="1.3" stroke-dasharray="4 3"></line>
+          <text x="545" y="140" text-anchor="middle" font-size="9" fill="#8b8e96">fingerprint stored</text>
+          <line x1="220" y1="170" x2="300" y2="78" stroke="#5b8fa8" stroke-width="1.3"></line>
+          <text x="232" y="120" text-anchor="middle" font-size="9" fill="#8b8e96">edit</text>
+          <line x1="263" y1="198" x2="222" y2="198" stroke="#9c85b0" stroke-width="1.3" stroke-dasharray="4 3"></line>
+          <text x="242" y="214" text-anchor="middle" font-size="9" fill="#8b8e96">report</text>
+        </g>
+      </svg>
+    </div>
+    <p class="diagram-caption">Sets remember everything an export needs. The checks
+    and the fingerprint run on every refresh, so the list always says what's wrong
+    and what's stale. The AI edits sets and reads the report, but only a click
+    exports.</p>
+
+    <div class="shot-row">
+      <div class="shot">
+        <img src="assets/img/MeshExporter_Info.png" alt="CF Mesh Exporter in Maya, Info display: groups Props and Weapons, sets with statuses Exported, Out of date, Not exported and No export path, summary chips at the top and the selected set's path, options and objects below">
+        <div class="shot-label">The window (Info display)</div>
+        <p class="shot-caption">Summary chips, sets in groups with their state, and the
+        selected set's path, options and objects. Paths are stored relative to the
+        project root.</p>
+      </div>
+    </div>
+
+    <h2 id="layout">Layout</h2>
+    <div class="feature-grid">
+      <div class="feature">
+        <div class="glyph">&#9776;</div>
+        <h4>Toolbar</h4>
+        <p>Create Set..., a search box with filter tokens, the Display button
+        (Info / Columns / Thumbnail), an eye for hover previews, and the AI
+        button.</p>
+      </div>
+      <div class="feature">
+        <div class="glyph">&#9673;</div>
+        <h4>Summary chips</h4>
+        <p>All &middot; Up to date &middot; Out of date &middot; Not exported
+        &middot; Errors (&middot; Warnings), with counts. Click one to show only
+        those sets.</p>
+      </div>
+      <div class="feature">
+        <div class="glyph">&#9638;</div>
+        <h4>Set list</h4>
+        <p>Groups and sets. The checkbox means "include in Export Checked".
+        Clicking a set selects its objects in Maya; drag to group and reorder;
+        drop Outliner objects onto a set to add them.</p>
+      </div>
+      <div class="feature">
+        <div class="glyph">&#9881;</div>
+        <h4>Details</h4>
+        <p>Path, options, frame range and objects for everything selected. Options
+        edit all selected sets at once; differing values show as mixed.</p>
+      </div>
+      <div class="feature">
+        <div class="glyph">&#8595;</div>
+        <h4>Export</h4>
+        <p>Export Checked, with Selected / Changed / All. Progress runs inline
+        with Cancel, and rows update as each set finishes.</p>
+      </div>
+    </div>
+
+    <h2 id="sets">Export sets and groups</h2>
+    <p><strong>Create Set...</strong> (Ctrl+N, or drop objects onto empty list space)
+    names the set from the selection, with an <code>SM_</code> (static) or
+    <code>SK_</code> (skinned) prefix chosen from whether anything is skinned. It
+    can make <strong>one set per object</strong>, and <strong>ignore
+    children</strong> to leave out meshes parented under the selection; a line
+    previews how many sets and meshes it will create.</p>
+    <div class="table-wrap">
+    <table>
+      <tr><th>Option</th><th>What it does</th></tr>
+      <tr><td><strong>Move to Origin</strong></td><td>Export with the set's top-level objects moved so their pivot sits at the world origin. Put back afterwards.</td></tr>
+      <tr><td><strong>Zero Rotations</strong></td><td>Export with their world rotation zeroed. Put back afterwards.</td></tr>
+      <tr><td><strong>Triangulate</strong></td><td>Triangulate in the FBX file &mdash; the scene's meshes are not changed. On by default.</td></tr>
+      <tr><td><strong>BlendShapes</strong></td><td>Include blendshape targets.</td></tr>
+      <tr><td><strong>Animated</strong></td><td>Bake and export the frame range; off exports the current frame.</td></tr>
+    </table>
+    </div>
+    <p>For skinned sets, Move to Origin and Zero Rotations move the skeleton roots
+    (moving a skinned mesh's transform doesn't move its deformed points). Locked or
+    connected channels are left alone and reported. <strong>Groups</strong> only
+    organise the list: drag sets onto a set to group them, onto a group to add,
+    between a group's sets to insert, or to the top level to ungroup. Deleting a
+    set or a group never touches your objects.</p>
+
+    <h2 id="displays">Displays and search</h2>
+    <div class="feature-grid">
+      <div class="feature">
+        <div class="glyph">&#8801;</div>
+        <h4>Info</h4>
+        <p>Compact rows: name, type, status, path.</p>
+      </div>
+      <div class="feature">
+        <div class="glyph">&#9783;</div>
+        <h4>Columns</h4>
+        <p>Every option as a checkbox column (MO ZR TRI BS AN) plus Frames. Ticking
+        a box in a multi-selection changes every selected set.</p>
+      </div>
+      <div class="feature">
+        <div class="glyph">&#9635;</div>
+        <h4>Thumbnail</h4>
+        <p>A gallery of cards with a large thumbnail, status and option
+        badges.</p>
+      </div>
+    </div>
+    <p>Search matches set and group names; tokens narrow it:
+    <code>type:sk</code>, <code>status:error</code>, <code>status:stale</code>,
+    <code>status:never</code>, <code>group:props</code>, <code>opt:tri</code>,
+    <code>path:weapons</code>, <code>obj:door</code>. A leading <code>-</code>
+    negates: <code>-status:error</code>.</p>
+    <div class="shot-row">
+      <div class="shot">
+        <img src="assets/img/MeshExporter_Columns.png" alt="CF Mesh Exporter, Columns display with option checkbox columns MO ZR TRI BS AN and Frames; three sets selected, and their warnings listed under the options">
+        <div class="shot-label">Columns display</div>
+        <p class="shot-caption">Every option as a column. Three sets selected: the
+        details edit all of them, and their warnings are listed.</p>
+      </div>
+      <div class="shot">
+        <img src="assets/img/MeshExporter_Search.png" alt="CF Mesh Exporter with the search -status:current showing only the out of date, not exported and broken sets">
+        <div class="shot-label">Search tokens</div>
+        <p class="shot-caption"><code>-status:current</code> &mdash; everything that
+        still needs an export.</p>
+      </div>
+    </div>
+
+    <h2 id="checks">Checks before export</h2>
+    <p>Every set is checked on each refresh. <strong>Errors</strong> block that set's
+    export and show in its Status cell; <strong>warnings</strong> never block
+    ("Out of date &middot; 2 warnings").</p>
+    <div class="table-wrap">
+    <table>
+      <tr><th>Level</th><th>Check</th></tr>
+      <tr><td><strong>Error</strong></td><td>No path, or not an <code>.fbx</code> &middot; <code>&lt;ProjectRoot&gt;</code> with no project root set &middot; no objects &middot; frame range ends before it starts &middot; the FBX is read-only and source control isn't available to check it out</td></tr>
+      <tr><td>Warning</td><td>Export folder doesn't exist yet &middot; another set exports to the same path</td></tr>
+      <tr><td>Warning</td><td>Named <code>SM_</code> but skinned, or <code>SK_</code> but nothing is skinned</td></tr>
+      <tr><td>Warning</td><td>A collision mesh (<code>UCX_</code>/<code>UBX_</code>/<code>USP_</code>/<code>UCP_</code> + mesh name) with no matching render mesh in the set</td></tr>
+      <tr><td>Warning</td><td>Zero scale, or negative (mirrored) scale &mdash; normals flip in the engine</td></tr>
+      <tr><td>Warning</td><td>N-gons (faces with more than 4 sides) &middot; no UVs</td></tr>
+    </table>
+    </div>
+    <p>The mesh checks use Maya's C++ API so they stay cheap enough to run on every
+    refresh.</p>
+
+    <h2 id="exporting">Exporting and out-of-date tracking</h2>
+    <p>Export <strong>Checked</strong> (Ctrl+Enter), <strong>Selected</strong>
+    (Ctrl+E), <strong>Changed</strong> (Ctrl+Shift+E: checked sets that are out of
+    date or never exported) or <strong>All</strong>. The export is
+    non-destructive: the scene is never reopened, nothing is duplicated or
+    triangulated in place, and the undo history survives. Missing folders are
+    created, files are checked out of source control first and added if new, and a
+    report lists every result.</p>
+    <p>A successful export stores a <strong>fingerprint</strong> of what went into
+    the file: the set's path, options and frame range, its objects and their world
+    matrices, each mesh's topology counts, area and bounds, skin influences, and
+    (for animated sets) every key. Each refresh compares it with a fresh one:
+    <em>Not exported</em>, <em>Out of date</em>, or <em>Exported 14:32</em>. Skinned
+    meshes are measured on their bind shape, so scrubbing the timeline doesn't flag
+    them. <span class="tag gap">Gap</span> UV-coordinate moves and material edits
+    aren't detected.</p>
+
+    <h2 id="paths">Export paths and the path template</h2>
+    <p>New sets get a default path: the project folder, next to the scene, one
+    global folder, or the <strong>path template</strong>. With project-relative
+    paths on, paths are stored as <code>&lt;ProjectRoot&gt;\...</code>, so the
+    scene works wherever the project lives on disk.</p>
+    <div class="table-wrap">
+    <table>
+      <tr><th>Token</th><th>Stands for</th></tr>
+      <tr><td><code>&lt;ProjectRoot&gt;</code></td><td>the project root</td></tr>
+      <tr><td><code>&lt;SceneDir&gt;</code> &middot; <code>&lt;SceneName&gt;</code></td><td>the scene's folder &middot; its file name without extension</td></tr>
+      <tr><td><code>&lt;Group&gt;</code></td><td>the set's group &mdash; the folder is dropped when the set has none</td></tr>
+      <tr><td><code>&lt;Set&gt;</code> &middot; <code>&lt;Name&gt;</code></td><td><code>SM_crate</code> &middot; <code>crate</code> (no prefix)</td></tr>
+      <tr><td><code>&lt;Type&gt;</code></td><td><code>SM</code> or <code>SK</code></td></tr>
+    </table>
+    </div>
+    <p>The default template is <code>&lt;ProjectRoot&gt;/Meshes/&lt;Group&gt;/&lt;Set&gt;.fbx</code>.
+    The settings page shows a live example as you type. <strong>Apply Path
+    Template</strong> (Sets menu or right-click) re-paths the selected sets, or all,
+    as one undo step; sets it can't resolve keep their path and are listed with the
+    reason.</p>
+    <div class="shot-row">
+      <div class="shot">
+        <img src="assets/img/MeshExporter_Settings.png" alt="Settings page for CF Mesh Exporter: default export path set to Path template, the template field with a live example path, project root, project-relative paths, FBX format, thumbnail camera and after-export options">
+        <div class="shot-label">Settings</div>
+        <p class="shot-caption">The template with its live example, the project root,
+        and project-relative paths.</p>
+      </div>
+    </div>
+
+    <h2 id="ai">AI Companion</h2>
+    <p>The <strong>AI</strong> button opens the <a href="app-ai-companion.html">AI
+    Companion</a> with a <code>meshes</code> object (<a href="api-meshes.html">MeshExportAPI</a>)
+    that can create, rename and delete sets, change options, frame ranges, objects
+    and paths, apply the template and manage groups. It has <strong>no export
+    method</strong>.</p>
+    <div class="feature-grid">
+      <div class="feature">
+        <div class="glyph">&#10003;</div>
+        <h4>Review with AI</h4>
+        <p><strong>Export &gt; Review with AI...</strong> fills in a review request
+        (you press Send). The AI explains every problem, most serious first, and
+        proposes one fix script, which you read before pressing Run.</p>
+      </div>
+      <div class="feature">
+        <div class="glyph">&#9998;</div>
+        <h4>Set up by asking</h4>
+        <p>"One set per selected object, in a group called Props." "Point every set
+        at the project's Meshes folder, one subfolder per group." "Turn on Move to
+        Origin for every SM_ set in Weapons."</p>
+      </div>
+      <div class="feature">
+        <div class="glyph">&#9783;</div>
+        <h4>Why it can answer</h4>
+        <p>The model never sees a script's output, so every request carries a
+        one-line-per-set report: state, path, objects, options and issues. Questions
+        about the sets are answered from it directly.</p>
+      </div>
+    </div>
+    <h3 id="ai-examples">Things to ask</h3>
+    <div class="feature-grid">
+      <div class="feature">
+        <div class="glyph">&#43;</div>
+        <h4>Set up</h4>
+        <ul>
+          <li>"Make one set per selected object and put them in a new group called Props."</li>
+          <li>"Rename every set after its first object, as SM_&lt;object&gt;."</li>
+          <li>"Move SM_sword and SM_shield into a Weapons group."</li>
+        </ul>
+      </div>
+      <div class="feature">
+        <div class="glyph">&#128193;</div>
+        <h4>Paths</h4>
+        <ul>
+          <li>"Point every set at the project's Meshes folder, one subfolder per group."</li>
+          <li>"Show me what the path template would give the Weapons sets &mdash; don't change anything."</li>
+          <li>"Make every path project-relative and tell me which ones can't be."</li>
+        </ul>
+      </div>
+      <div class="feature">
+        <div class="glyph">&#9881;</div>
+        <h4>Options</h4>
+        <ul>
+          <li>"Turn on Move to Origin and Zero Rotations for every SM_ set in Weapons."</li>
+          <li>"Make SK_door animated over frames 1&ndash;48."</li>
+          <li>"Uncheck every set in the Props group."</li>
+        </ul>
+      </div>
+      <div class="feature">
+        <div class="glyph">&#10003;</div>
+        <h4>Check</h4>
+        <ul>
+          <li>"Review my sets before I export." (Export &gt; Review with AI)</li>
+          <li>"Which sets are out of date or never exported?"</li>
+          <li>"Which meshes have mirrored scale, n-gons or no UVs?"</li>
+          <li>"Is any object in more than one set?"</li>
+        </ul>
+      </div>
+    </div>
+    <p>Asked to export, the AI says it can't and points to <strong>Export
+    Changed</strong> &mdash; there is no export method to call.</p>
+
+    <div class="shot-row">
+      <div class="shot">
+        <img src="assets/img/MeshExporter_AIReview.png" alt="The AI Companion opened from CF Mesh Exporter, with the review request pre-filled in the input box and not yet sent">
+        <div class="shot-label">Review with AI</div>
+        <p class="shot-caption">The request is filled in, not sent &mdash; you press
+        Send.</p>
+      </div>
+      <div class="shot">
+        <img src="assets/img/MeshExporter_AIReview_mockup.png" alt="Mock-up of an AI review in the AI Companion: the answer lists SM_rock with no export path, SM_lid with mirrored scale and SM_barrel out of date with n-gons, and proposes a script that groups SM_rock and applies the path template">
+        <div class="shot-label">A review answer <span class="tag gap">Mock-up</span></div>
+        <p class="shot-caption">Illustration, written by hand from the demo scene's real
+        set report &mdash; not a recorded model response. The proposed script is real
+        and was run against that scene: SM_rock got its path and no issues remain on
+        it.</p>
+      </div>
+    </div>
+    <p>Each AI script runs as one undo step, and the list refreshes afterwards.</p>
+
+    <h2 id="blender">In Blender</h2>
+    <p>The same window runs in Blender (<strong>CF &gt; Mesh Exporter</strong>), on
+    Blender data: export sets are collections that aren't linked to any scene,
+    Blender's FBX exporter writes the files, and thumbnails are Workbench renders.
+    Out-of-date tracking there also catches UV edits. The path template, content
+    checks and AI review haven't been ported yet. See <a href="blender.html#mesh-exporter">Blender</a>.</p>
+    <div class="shot-row">
+      <div class="shot">
+        <img src="assets/img/MeshExporter_Blender_Thumbnails.png" alt="CF Mesh Exporter in Blender, Thumbnail display with Blender-rendered thumbnails">
+        <div class="shot-label">Thumbnail display, in Blender</div>
+        <p class="shot-caption">Cards with thumbnails rendered by the tool in
+        Blender.</p>
+      </div>
+    </div>
+
+    <h2 id="thumbnails">Thumbnails</h2>
+    <p><strong>Generate Thumbnail</strong> (Ctrl+T) isolates the set in a viewport,
+    frames it from a temporary camera &mdash; the viewport's angle, or a fixed 3/4
+    angle for identical framing &mdash; renders one frame offscreen and restores
+    the viewport. Thumbnails live next to the scene, alongside AnimHub's clip
+    previews.</p>
+
+    <h2 id="data">Scene data and legacy import</h2>
+    <ul>
+      <li>One <code>network</code> node per set and per group, plus one root node
+        holding the order. Members are connected by message attributes &mdash;
+        nothing is added to your own geometry nodes.</li>
+      <li>Sets and groups are referenced by uuid, so renames never break grouping
+        or ordering.</li>
+      <li>Each set is also wired to the root node: Maya deletes a DG node left with
+        no connections, so without that link deleting a set's last object would
+        delete the set.</li>
+      <li>A <strong>legacy import</strong> in the Sets menu copies sets and groups
+        made by a previous exporter into this tool without modifying the old nodes, so both
+        tools keep working on the same scene. Options with no equivalent are
+        reported, not dropped silently.</li>
+    </ul>
+
+    <h2 id="shortcuts">Keyboard shortcuts</h2>
+    <div class="table-wrap">
+    <table>
+      <tr><th>Keys</th><th>Action</th></tr>
+      <tr><td>Ctrl+E &middot; Ctrl+Enter &middot; Ctrl+Shift+E</td><td>Export Selected &middot; Checked &middot; Changed</td></tr>
+      <tr><td>Ctrl+N &middot; Ctrl+G</td><td>Create set from selection &middot; group the selected sets</td></tr>
+      <tr><td>F2 &middot; Del</td><td>Rename &middot; delete (objects untouched)</td></tr>
+      <tr><td>Ctrl+F &middot; Ctrl+D &middot; Ctrl+T &middot; F5</td><td>Search &middot; cycle display &middot; thumbnails &middot; refresh</td></tr>
+    </table>
+    </div>
+    <p>Active only while the exporter has focus; Maya's own hotkeys are untouched
+    elsewhere.</p>
+
+    <footer class="doc-footer">
+      <span>&larr; <a href="index.html">Back to overview</a></span>
+      <span>Source: <code>docs/apps/mesh_exporter.md</code></span>
+    </footer>
+  </main>
+</div>
+<footer class="site-footer">
+  Selected technical documentation for Core Flow Tools, an independent R&amp;D
+  project. &middot; <a href="../">&larr; Back to the case study</a>
+</footer>
+</body>
+</html>

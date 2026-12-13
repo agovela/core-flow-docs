@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>MeshExportAPI — Core Flow Tools Docs</title>
+<link rel="stylesheet" href="assets/docs.css">
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar">
+    <div class="brand">
+      <img class="logo" src="assets/img/coreflow-logo.png" alt="">
+      <a href="index.html">Core Flow Tools<span class="tag">Technical Docs</span></a>
+    </div>
+    <div class="case-study-link">
+      <a href="../">&larr; Core Flow Tools Case Study</a>
+    </div>
+    <div class="nav-group">
+      <h6>Overview</h6>
+      <ul><li><a href="index.html">Home</a></li></ul>
+    </div>
+    <div class="nav-group">
+      <h6 class="tier"><span class="tier-index">1</span>Applications</h6>
+      <ul>
+        <li><a href="app-animhub.html">AnimHub</a></li>
+        <li><a href="app-batch.html">Batch</a></li>
+        <li><a href="app-character-setup.html">Character Setup</a></li>
+        <li><a href="app-mesh-exporter.html">Mesh Exporter</a></li>
+        <li><a href="app-pose-tool.html">Pose Tool</a></li>
+        <li><a href="app-quicklaunch.html">QuickLaunch</a></li>
+        <li><a href="app-utilities.html">Utilities</a></li>
+      </ul>
+    </div>
+    <div class="nav-group">
+      <h6 class="tier"><span class="tier-index">2</span>AI Core</h6>
+      <ul>
+        <li><a href="app-ai-companion.html">AI Companion</a></li>
+        <li><a href="ai-showcase.html">AI in Action</a></li>
+        <li><a href="api-clips.html">ClipsAPI</a></li>
+        <li><a href="api-meshes.html" class="active">MeshExportAPI</a></li>
+        <li><a href="api-ai-providers.html">AI Provider Backend</a></li>
+      </ul>
+    </div>
+    <div class="nav-group">
+      <h6 class="tier"><span class="tier-index">3</span>Shared Foundation</h6>
+      <ul><li><a href="framework.html">Framework</a></li><li><a href="blender.html">Blender</a></li></ul>
+    </div>
+  </nav>
+
+  <main class="content">
+    <header class="doc-header">
+      <div class="tier-pill ai-core">Tier 2 &middot; AI Core</div>
+      <div class="kicker">API Reference</div>
+      <h1><code>MeshExportAPI</code> reference</h1>
+      <p class="sub"><code>dcc/maya/asset/mesh_export_api.py</code> &mdash; the
+      curated Python surface the <a href="app-mesh-exporter.html">Mesh Exporter</a>
+      gives the AI Companion, as <code>meshes</code>. Same pattern as AnimHub's
+      <a href="api-clips.html">ClipsAPI</a>: the AI's script gets this object, built
+      on the same tested model functions the window's own buttons use, instead of
+      guessing at the export-set node schema with raw <code>cmds</code>.</p>
+      <p class="sub" style="margin-top:10px">It also produces the text
+      <a href="#review-report">review report</a> that lets the model answer
+      questions about the sets at all &mdash; because the model never sees what a
+      script prints.</p>
+    </header>
+
+    <h2 id="construction">Construction</h2>
+    <pre><code>from CoreTools.dcc.maya.asset.mesh_export_api import MeshExportAPI
+meshes = MeshExportAPI()     # no arguments - it reads the scene live</code></pre>
+    <p>The window binds it on every AI button click:</p>
+    <pre><code>panel.set_context(
+    context_provider=self._ai_context_summary,
+    extra_namespace_provider=lambda: {"meshes": MeshExportAPI()},
+    on_run_complete=self.refresh)</code></pre>
+    <p>It holds no state: every call reads the scene's export-set nodes directly, so
+    an old instance and a fresh one always agree.</p>
+
+    <h2 id="conventions">Conventions</h2>
+    <ul>
+      <li>Sets and groups are addressed by <strong>name</strong>. An unknown name
+        raises <code>ValueError</code> listing the real ones
+        (<code>No export set named 'SM_nope'. Sets: SM_barrel, SM_crate</code>),
+        which the AI Companion shows to the user.</li>
+      <li><code>names=None</code> means every set, in list order; a single name
+        string works wherever a list does.</li>
+      <li>No method opens its own undo chunk &mdash; the AI Companion runs the whole
+        script as one undo step.</li>
+    </ul>
+
+    <h2 id="method-reference">Method reference</h2>
+    <h3>Reading</h3>
+    <div class="table-wrap">
+    <table>
+      <tr><th>Method</th><th>Returns</th><th>Notes</th></tr>
+      <tr><td><code>list()</code></td><td><code>[{name, group, type, path, stored_path, checked, options, start, end, objects, state, issues}, ...]</code></td><td>Every set, in list order. <code>type</code> is <code>"SM"</code>/<code>"SK"</code>; <code>state</code> is <code>"never"</code>/<code>"stale"</code>/<code>"current"</code>; <code>stored_path</code> is the path as saved (e.g. <code>&lt;ProjectRoot&gt;/...</code>).</td></tr>
+      <tr><td><code>get(name)</code></td><td><code>dict</code></td><td>One set, same shape.</td></tr>
+      <tr><td><code>groups()</code></td><td><code>[{name, sets}, ...]</code></td><td></td></tr>
+      <tr><td><code>objects(name)</code></td><td><code>[full name, ...]</code></td><td>Usable with <code>cmds</code>.</td></tr>
+      <tr><td><code>sets_containing(obj)</code></td><td><code>[name, ...]</code></td><td></td></tr>
+      <tr><td><code>validate(names=None)</code></td><td><code>{name: [{level, message}]}</code></td><td>Only sets with issues; the same <a href="app-mesh-exporter.html#checks">checks</a> as the window.</td></tr>
+      <tr><td><code>out_of_date()</code></td><td><code>[name, ...]</code></td><td>Stale or never exported.</td></tr>
+      <tr><td><code>report()</code></td><td><code>str</code></td><td>See <a href="#review-report">the review report</a>.</td></tr>
+    </table>
+    </div>
+
+    <h3>Sets</h3>
+    <div class="table-wrap">
+    <table>
+      <tr><th>Method</th><th>Notes</th></tr>
+      <tr><td><code>create(objects, name=None, one_per_object=False, ignore_children=False) -&gt; [names]</code></td><td>Mesh transforms or their parents. Missing objects, or no meshes, raise.</td></tr>
+      <tr><td><code>rename(name, new_name)</code> &middot; <code>delete(name)</code></td><td>Delete removes the set only &mdash; objects are untouched.</td></tr>
+      <tr><td><code>set_checked(name, checked)</code></td><td>The list checkbox (Export Checked).</td></tr>
+      <tr><td><code>set_option(name, option, value)</code></td><td><code>move_to_origin</code>, <code>zero_rotation</code>, <code>triangulate</code>, <code>blendshapes</code>, <code>animated</code>.</td></tr>
+      <tr><td><code>set_frame_range(name, start, end)</code></td><td>End before start raises.</td></tr>
+      <tr><td><code>add_objects(name, objects)</code> &middot; <code>remove_objects(name, objects)</code></td><td>Return what was actually added / removed.</td></tr>
+    </table>
+    </div>
+
+    <h3>Paths</h3>
+    <div class="table-wrap">
+    <table>
+      <tr><th>Method</th><th>Notes</th></tr>
+      <tr><td><code>set_path(name, path)</code></td><td>Absolute or <code>&lt;ProjectRoot&gt;/...</code>; must end in <code>.fbx</code>.</td></tr>
+      <tr><td><code>preview_path_template(name, template=None) -&gt; (path, problem)</code></td><td>Changes nothing.</td></tr>
+      <tr><td><code>apply_path_template(names=None, template=None) -&gt; {"applied", "failed"}</code></td><td>Sets that fail keep their path; the primer tells the model to report failures, not just successes.</td></tr>
+      <tr><td><code>make_paths_project_relative(names=None)</code> &middot; <code>make_paths_absolute(names=None)</code></td><td>Return the sets that couldn't be converted.</td></tr>
+      <tr><td><code>path_template()</code> &middot; <code>project_root()</code></td><td></td></tr>
+    </table>
+    </div>
+
+    <h3>Groups</h3>
+    <div class="table-wrap">
+    <table>
+      <tr><th>Method</th><th>Notes</th></tr>
+      <tr><td><code>create_group(name, sets=())</code></td><td>The name is made unique; returns it.</td></tr>
+      <tr><td><code>add_to_group(group, names)</code> &middot; <code>remove_from_group(names)</code></td><td>Moving into a group takes the set out of any other.</td></tr>
+      <tr><td><code>rename_group(group, new_name)</code> &middot; <code>delete_group(group)</code></td><td>Deleting keeps the sets, at the top level.</td></tr>
+    </table>
+    </div>
+
+    <h2 id="review-report">The review report</h2>
+    <p>The AI Companion sends the model the request and a primer &mdash; nothing
+    else. A script runs only <em>after</em> the model has answered, so
+    <code>print(meshes.validate())</code> can never inform that answer. For the model
+    to review the sets, the facts have to be in the primer.</p>
+    <p><code>report()</code> produces them: one line per set, then problems across
+    sets.</p>
+<pre><code>- SM_crate; group Props; SM; checked; export state stale; path D:/Proj/Meshes/Props/SM_crate.fbx (stored as &lt;ProjectRoot&gt;/Meshes/Props/SM_crate.fbx); 2 object(s): crate, UCX_crate; options: triangulate; WARNING: crate: no UVs
+- SK_door; group (none); SK; UNCHECKED (skipped by Export Checked); export state never; path (none); 1 object(s): door; options: triangulate, animated 1-24; ERROR: No export path
+Across sets:
+- WARNING: crate is in 2 sets (SM_crate, SM_props_all) - exported more than once.</code></pre>
+    <ul>
+      <li>Lists are capped (60 sets, 5 objects per set by default) so a large scene
+        doesn't swamp the request; the rest are summarised.</li>
+      <li>The window's primer ends with this report, so every request carries the
+        scene's current state. <strong>Review with AI...</strong> pre-fills a
+        request to explain the problems from it and propose one fix script.</li>
+    </ul>
+
+    <h2 id="the-concepts-primer">The concepts primer</h2>
+    <p>As with <code>ClipsAPI</code>, the primer lists every real method signature
+    &mdash; leaving the model to infer the API produces invented methods. It also
+    heads off the most likely wrong turn: an export set has <strong>nothing to do
+    with Maya's <code>cmds.sets()</code> / objectSet</strong>, the same shared-word
+    trap as <code>cmds.clip()</code> for AnimHub clips. It states the naming
+    conventions (<code>SM_</code>, <code>SK_</code>, collision prefixes), the current
+    template and project root, and that there is no export method.</p>
+
+    <h2 id="explicitly-absent">Explicitly absent</h2>
+    <ul>
+      <li><strong><code>export()</code></strong> &mdash; writing files stays a human
+        click, the same rule as <code>ClipsAPI</code>.</li>
+      <li>Thumbnail generation &mdash; it drives a viewport, which belongs to the
+        window.</li>
+      <li>Raw node access &mdash; the API returns plain data, never node names.</li>
+    </ul>
+
+    <footer class="doc-footer">
+      <span>&larr; <a href="index.html">Back to overview</a></span>
+      <span>Source: <code>docs/api/mesh_export_api.md</code></span>
+    </footer>
+  </main>
+</div>
+<footer class="site-footer">
+  Selected technical documentation for Core Flow Tools, an independent R&amp;D
+  project. &middot; <a href="../">&larr; Back to the case study</a>
+</footer>
+</body>
+</html>

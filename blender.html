@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Blender — Core Flow Tools Docs</title>
+<link rel="stylesheet" href="assets/docs.css">
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar">
+    <div class="brand">
+      <img class="logo" src="assets/img/coreflow-logo.png" alt="">
+      <a href="index.html">Core Flow Tools<span class="tag">Technical Docs</span></a>
+    </div>
+    <div class="case-study-link">
+      <a href="../">&larr; Core Flow Tools Case Study</a>
+    </div>
+    <div class="nav-group">
+      <h6>Overview</h6>
+      <ul><li><a href="index.html">Home</a></li></ul>
+    </div>
+    <div class="nav-group">
+      <h6 class="tier"><span class="tier-index">1</span>Applications</h6>
+      <ul>
+        <li><a href="app-animhub.html">AnimHub</a></li>
+        <li><a href="app-batch.html">Batch</a></li>
+        <li><a href="app-character-setup.html">Character Setup</a></li>
+        <li><a href="app-mesh-exporter.html">Mesh Exporter</a></li>
+        <li><a href="app-pose-tool.html">Pose Tool</a></li>
+        <li><a href="app-quicklaunch.html">QuickLaunch</a></li>
+        <li><a href="app-utilities.html">Utilities</a></li>
+      </ul>
+    </div>
+    <div class="nav-group">
+      <h6 class="tier"><span class="tier-index">2</span>AI Core</h6>
+      <ul>
+        <li><a href="app-ai-companion.html">AI Companion</a></li>
+        <li><a href="ai-showcase.html">AI in Action</a></li>
+        <li><a href="api-clips.html">ClipsAPI</a></li>
+        <li><a href="api-meshes.html">MeshExportAPI</a></li>
+        <li><a href="api-ai-providers.html">AI Provider Backend</a></li>
+      </ul>
+    </div>
+    <div class="nav-group">
+      <h6 class="tier"><span class="tier-index">3</span>Shared Foundation</h6>
+      <ul><li><a href="framework.html">Framework</a></li><li><a href="blender.html" class="active">Blender</a></li></ul>
+    </div>
+  </nav>
+
+  <main class="content">
+    <header class="doc-header">
+      <div class="tier-pill foundation">Tier 3 &middot; Shared Foundation</div>
+      <div class="kicker">Second DCC</div>
+      <h1>Blender</h1>
+      <p class="sub">The same tools running inside <strong>Blender 5.3</strong>: the
+      same Qt windows as in Maya, working on Blender data. Main development stays in
+      Maya; the Blender install copies the shared files from it and adds only what
+      Blender needs &mdash; Blender versions of the scene code, a small stand-in for
+      the Maya commands the windows call, and a Qt host.</p>
+    </header>
+
+    <div class="design-goals">
+      <div class="dg-head">Design goals</div>
+      <div class="dg-row">
+        <div class="dg-num">1</div>
+        <div class="dg-label">Problem</div>
+        <p class="dg-body">A studio that works in both Maya and Blender ends up with two
+        sets of tools that drift apart &mdash; different windows, different data,
+        different habits, and every fix made twice.</p>
+      </div>
+      <div class="dg-row">
+        <div class="dg-num">2</div>
+        <div class="dg-label">Architectural decision</div>
+        <p class="dg-body">Keep the UI and the pure logic <strong>shared and
+        unchanged</strong>; give only the scene layer a Blender version, with
+        <strong>the same public API</strong> enforced by a test. Windows that call
+        Maya commands directly go through a strict stand-in that implements exactly
+        those calls and fails loudly on anything else.</p>
+      </div>
+      <div class="dg-row">
+        <div class="dg-num">3</div>
+        <div class="dg-label">Production benefit</div>
+        <p class="dg-body">Artists get the same tool in both applications. A feature
+        built in Maya reaches Blender by syncing the shared files and porting only
+        the scene code it touches.</p>
+      </div>
+    </div>
+
+    <div class="shot-row">
+      <div class="shot">
+        <img src="assets/img/Blender_CF_Sidebar.png" alt="Blender 5.3 with the CF menu in the top bar and the CF Tools tab open in the 3D viewport sidebar, listing AnimHub, Pose Tool, Clip Previewer, Character Setup, Mesh Exporter, AI Companion, Settings and About">
+        <div class="shot-label">CF in Blender</div>
+        <p class="shot-caption">The <strong>CF</strong> menu in the top bar and the
+        <strong>CF Tools</strong> tab in the 3D viewport sidebar (N) both list every
+        tool.</p>
+      </div>
+    </div>
+
+    <h2 id="tools">Tools</h2>
+    <div class="table-wrap">
+    <table>
+      <tr><th>Tool</th><th>In Blender</th></tr>
+      <tr><td><a href="app-animhub.html">AnimHub</a></td><td>Clips, FBX export, layers (NLA tracks), retime, playblast, clip markers on the timeline</td></tr>
+      <tr><td><a href="app-pose-tool.html">Pose Tool</a></td><td>Poses, animations, mirror tables, Apply with Offsets, Create Clip</td></tr>
+      <tr><td>Clip Previewer</td><td>Hover, scrub and play previews</td></tr>
+      <tr><td><a href="app-character-setup.html">Character Setup</a></td><td>Characters, sets, sockets</td></tr>
+      <tr><td><a href="app-mesh-exporter.html">Mesh Exporter</a></td><td>Export sets, groups, thumbnails, out-of-date tracking</td></tr>
+      <tr><td><a href="app-ai-companion.html">AI Companion</a></td><td>Writes <strong>bpy</strong> scripts instead of Maya commands</td></tr>
+    </table>
+    </div>
+    <p>New features land in Maya first and reach Blender in batches; see
+    <a href="#gaps">Known gaps</a>.</p>
+
+    <h2 id="how">How it works</h2>
+<pre><code>CoreTools_Blender/
+  sync_from_main.py      copies the shared files from the Maya codebase
+  cf_tools/              the Blender extension
+    CoreTools/           GENERATED copy of the shared files - never edited here
+    blender_impl/        Blender versions of the SCENE modules, same paths
+    maya_shim/maya/      a stand-in `maya` package for the shared windows
+    impl_loader.py       makes blender_impl/ win at import time
+    qt_host.py           runs Qt inside Blender (event pump, owner window, undo)
+    __init__.py          CF menu, CF sidebar tab, operators</code></pre>
+    <div class="feature-grid">
+      <div class="feature">
+        <div class="glyph">&#9638;</div>
+        <h4>Shared windows</h4>
+        <p>Every Qt window is the Maya file, unchanged. Its direct Maya calls are
+        implemented on bpy by the stand-in; anything unimplemented raises a clear
+        error, and a test scans every shared window for uncovered calls.</p>
+      </div>
+      <div class="feature">
+        <div class="glyph">&#8644;</div>
+        <h4>Same API, two scenes</h4>
+        <p>Each scene module has a Blender version at the same path with the same
+        public functions, classes and parameter names. A parity test fails the
+        build if one drifts.</p>
+      </div>
+      <div class="feature">
+        <div class="glyph">&#8630;</div>
+        <h4>One undo step</h4>
+        <p>Maya records each command; Blender needs explicit steps. The Qt host
+        fingerprints the tools' scene data when you use a window and pushes one
+        undo step, named after the window, if anything changed.</p>
+      </div>
+    </div>
+
+    <h2 id="concepts">Maya concepts in Blender</h2>
+    <div class="table-wrap">
+    <table>
+      <tr><th>Maya</th><th>Blender</th></tr>
+      <tr><td>Control <code>Hero:L_arm_ctrl</code></td><td>Pose bone, id <code>Hero:arm.L</code> (armature object : bone)</td></tr>
+      <tr><td>Namespace</td><td>The armature object's name</td></tr>
+      <tr><td>Attribute (<code>translateX</code>)</td><td>RNA path with index (<code>location[0]</code>), in Blender units</td></tr>
+      <tr><td>Keys</td><td>Blender 5 layered actions (channel bags per action slot)</td></tr>
+      <tr><td>Anim layers &middot; Time Editor</td><td>NLA tracks &middot; NLA strips</td></tr>
+      <tr><td>Tool data on <code>network</code> nodes</td><td>Custom properties &mdash; or, for the Mesh Exporter, collections that aren't linked to any scene</td></tr>
+    </table>
+    </div>
+
+    <h2 id="mesh-exporter">Mesh Exporter in Blender</h2>
+    <div class="shot-row">
+      <div class="shot">
+        <img src="assets/img/MeshExporter_Blender_Thumbnails.png" alt="CF Mesh Exporter in Blender, Thumbnail display with cards showing Blender-rendered thumbnails of a door, a crate and a barrel">
+        <div class="shot-label">Thumbnail display</div>
+        <p class="shot-caption">Thumbnails are Workbench renders made by the tool &mdash;
+        no viewport needed.</p>
+      </div>
+      <div class="shot">
+        <img src="assets/img/MeshExporter_Blender_Info.png" alt="CF Mesh Exporter in Blender, Info display after an export: sets up to date, one out of date, one not exported">
+        <div class="shot-label">After an export</div>
+        <p class="shot-caption">Exported, out of date (an object moved) and never
+        exported, on Blender data.</p>
+      </div>
+    </div>
+    <ul>
+      <li>Export sets and groups are collections that aren't linked to any scene, so
+        nothing changes in the View Layer; a fake user keeps them in the .blend.</li>
+      <li>Blender's FBX exporter writes exactly the set's objects and their armatures,
+        without touching the selection or mode. Binary FBX only.</li>
+      <li>Out-of-date tracking hashes the mesh data itself, so <strong>UV edits are
+        detected</strong> &mdash; something the Maya version can't do.</li>
+      <li>Not ported yet: the path template, the content checks and the AI review.
+        <span class="tag gap">Gap</span></li>
+    </ul>
+
+    <h2 id="other-tools">AnimHub, Pose Tool and AI</h2>
+    <div class="shot-row">
+      <div class="shot">
+        <img src="assets/img/Blender_AnimHub.png" alt="CF AnimHub running inside Blender with three clips, Clip001, Jump and Clip003">
+        <div class="shot-label">AnimHub</div>
+        <p class="shot-caption">Clips can also show as timeline markers, kept in sync
+        both ways.</p>
+      </div>
+      <div class="shot">
+        <img src="assets/img/Blender_AI_bpy.png" alt="The AI Companion in Blender proposing a script that creates a clip with the clips API and moves an object with bpy">
+        <div class="shot-label">AI Companion</div>
+        <p class="shot-caption">A test run with a stand-in model: the proposed script
+        uses the same clips API as in Maya, plus bpy.</p>
+      </div>
+    </div>
+    <ul>
+      <li><strong>AnimHub</strong> &mdash; playblasts render the preview range with the
+        HUD burned in. FBX export is binary only, and the settings page says so.</li>
+      <li><strong>Pose Tool</strong> &mdash; items saved in Blender are tagged as such;
+        applying an item saved in Maya is refused with a clear message instead of
+        half-applied.</li>
+      <li><strong>AI Companion</strong> &mdash; generates and runs bpy after you approve
+        it, as one undo step. Its packages install into a separate folder, never into
+        Blender's own Python.</li>
+    </ul>
+
+    <h2 id="settings">Settings and testing</h2>
+    <p>Blender keeps its own settings, separate from Maya's &mdash; a library path
+    would otherwise be shared, and items saved in one application can't be applied
+    in the other. <strong>CF &gt; Settings...</strong> adds a <strong>CF
+    Blender</strong> page (hover preview speed, clip markers).</p>
+    <p>The tests run pytest inside Blender in background mode, with throwaway
+    Blender user folders and settings, from an empty scene each time. Code that needs
+    a screen is checked in short, auto-quitting GUI runs.</p>
+
+    <h2 id="gaps">Known gaps</h2>
+    <ul>
+      <li>The newest Mesh Exporter features (path template, content checks, AI).</li>
+      <li>Modal dialogs block Blender's window while open.</li>
+      <li>Dragging objects from Blender's Outliner onto a tool list does nothing; use
+        the Add buttons.</li>
+      <li>Typing in a frame-range field makes one undo step per keystroke.</li>
+    </ul>
+
+    <footer class="doc-footer">
+      <span>&larr; <a href="index.html">Back to overview</a></span>
+      <span>Source: <code>docs/blender.md</code></span>
+    </footer>
+  </main>
+</div>
+<footer class="site-footer">
+  Selected technical documentation for Core Flow Tools, an independent R&amp;D
+  project. &middot; <a href="../">&larr; Back to the case study</a>
+</footer>
+</body>
+</html>

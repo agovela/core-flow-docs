@@ -109,6 +109,8 @@
         <li><a href="app-animhub.html">AnimHub</a></li>
         <li><a href="app-batch.html">Batch</a></li>
         <li><a href="app-character-setup.html">Character Setup</a></li>
+        <li><a href="app-mesh-exporter.html">Mesh Exporter</a></li>
+        <li><a href="app-pose-tool.html">Pose Tool</a></li>
         <li><a href="app-quicklaunch.html">QuickLaunch</a></li>
         <li><a href="app-utilities.html">Utilities</a></li>
       </ul>
@@ -119,12 +121,13 @@
         <li><a href="app-ai-companion.html">AI Companion</a></li>
         <li><a href="ai-showcase.html">AI in Action</a></li>
         <li><a href="api-clips.html">ClipsAPI</a></li>
+        <li><a href="api-meshes.html">MeshExportAPI</a></li>
         <li><a href="api-ai-providers.html">AI Provider Backend</a></li>
       </ul>
     </div>
     <div class="nav-group">
       <h6 class="tier"><span class="tier-index">3</span>Shared Foundation</h6>
-      <ul><li><a href="framework.html">Framework</a></li></ul>
+      <ul><li><a href="framework.html">Framework</a></li><li><a href="blender.html">Blender</a></li></ul>
     </div>
   </nav>
 
@@ -156,7 +159,11 @@
     </div>
     <p class="diagram-caption">Applications bind their own curated API (e.g. AnimHub's
     <code>ClipsAPI</code>) into the shared AI Companion - the AI never gets raw,
-    unrestricted access. Every tier is built on the same shared foundation.</p>
+    unrestricted access. Every tier is built on the same shared foundation.
+    (The diagram predates the <a href="app-pose-tool.html">Pose Tool</a> and
+    the <a href="app-mesh-exporter.html">Mesh Exporter</a>, which sit alongside
+    AnimHub in the applications tier; the Mesh Exporter binds its own
+    <a href="api-meshes.html">MeshExportAPI</a> the same way.)</p>
 
     <div class="safety-callout">
       <div class="kicker2">Why this architecture exists</div>
@@ -192,8 +199,9 @@
       </div>
       <h2 style="border:none; padding:0; margin:0 0 4px; font-size:21px;">Applications</h2>
       <p class="tier-desc">Production tools artists and technical animators use
-      directly - clip management, character rigging metadata, a pinned tool
-      launcher, and small focused utilities.</p>
+      directly - clip management, character rigging metadata, mesh export,
+      a pose and animation library, a pinned tool launcher, and small
+      focused utilities.</p>
       <div class="card-grid">
         <div class="card">
           <div class="card-title-row">
@@ -217,7 +225,23 @@
             <a class="card-title" href="app-character-setup.html">Character Setup &rarr;</a>
           </div>
           <p>Authoring UI for a character-aware data model - control rig +
-          export asset + attachments + sockets.</p>
+          export asset + attachments + sockets + character sets.</p>
+        </div>
+        <div class="card">
+          <div class="card-title-row">
+            <a class="card-title" href="app-mesh-exporter.html">Mesh Exporter &rarr;</a>
+          </div>
+          <p>Export sets of meshes to FBX - groups, checks before export,
+          out-of-date tracking, path templates and an AI review.</p>
+        </div>
+        <div class="card">
+          <div class="card-title-row">
+            <img class="card-icon" src="assets/img/icon-pose-tool.png" alt="">
+            <a class="card-title" href="app-pose-tool.html">Pose Tool &rarr;</a>
+          </div>
+          <p>A library of poses, animation clips and mirror tables, applied
+          back onto any copy of a rig - and round-tripped with AnimHub's
+          clips.</p>
         </div>
         <div class="card">
           <div class="card-title-row">
@@ -232,7 +256,7 @@
             <a class="card-title" href="app-utilities.html">Utilities &rarr;</a>
           </div>
           <p>Small, focused tools that don't warrant their own application:
-          a log/reporter, a secondary Outliner, an up-axis toggle, Settings.</p>
+          a log/reporter, a secondary Outliner, Settings.</p>
         </div>
       </div>
     </div>
@@ -260,6 +284,11 @@
           AI can safely do to a clip starts here.</p>
         </div>
         <div class="card">
+          <a class="card-title" href="api-meshes.html">MeshExportAPI &rarr;</a>
+          <p>The same pattern for the Mesh Exporter - plus the text report
+          that lets the AI review export sets it can't otherwise see.</p>
+        </div>
+        <div class="card">
           <a class="card-title" href="api-ai-providers.html">AI Provider Backend &rarr;</a>
           <p>The multi-provider backend underneath the AI Companion - client
           abstraction, the provider registry, the system prompt, key storage.</p>
@@ -280,6 +309,11 @@
           <a class="card-title" href="framework.html">Framework &rarr;</a>
           <p>Dockable windows, menu discovery, the Settings dialog + registry,
           config, logging, the dev-reload tool, and the visual design system.</p>
+        </div>
+        <div class="card">
+          <a class="card-title" href="blender.html">Blender &rarr;</a>
+          <p>The same tools inside Blender 5.3 - shared windows unchanged,
+          Blender versions of the scene code behind the same API.</p>
         </div>
       </div>
     </div>

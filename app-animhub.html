@@ -25,6 +25,8 @@
         <li><a href="app-animhub.html" class="active">AnimHub</a></li>
         <li><a href="app-batch.html">Batch</a></li>
         <li><a href="app-character-setup.html">Character Setup</a></li>
+        <li><a href="app-mesh-exporter.html">Mesh Exporter</a></li>
+        <li><a href="app-pose-tool.html">Pose Tool</a></li>
         <li><a href="app-quicklaunch.html">QuickLaunch</a></li>
         <li><a href="app-utilities.html">Utilities</a></li>
       </ul>
@@ -35,12 +37,13 @@
         <li><a href="app-ai-companion.html">AI Companion</a></li>
         <li><a href="ai-showcase.html">AI in Action</a></li>
         <li><a href="api-clips.html">ClipsAPI</a></li>
+        <li><a href="api-meshes.html">MeshExportAPI</a></li>
         <li><a href="api-ai-providers.html">AI Provider Backend</a></li>
       </ul>
     </div>
     <div class="nav-group">
       <h6 class="tier"><span class="tier-index">3</span>Shared Foundation</h6>
-      <ul><li><a href="framework.html">Framework</a></li></ul>
+      <ul><li><a href="framework.html">Framework</a></li><li><a href="blender.html">Blender</a></li></ul>
     </div>
   </nav>
 
@@ -193,7 +196,8 @@
         hierarchy view, panel toggle, <strong>Tag Selected as Character</strong> &mdash;
         see <a href="#tag-selected-as-character">Tag Selected as
         Character</a>), <strong>Tools</strong> (Time Editor sync,
-        Game Exporter sync, Clip Previewer, Clip Remote, background export,
+        Game Exporter sync, Clip Previewer, Clip Remote,
+        <a href="app-pose-tool.html">Pose Tool</a>, background export,
         and Ask AI), <strong>Help</strong>.</p>
       </div>
       <div class="feature">
@@ -205,7 +209,10 @@
         name), <strong>Asset</strong> (type), <strong>Export From</strong>
         (bake mode). Character and File Name are editable in place
         &mdash; see
-        <a href="#tag-selected-as-character">Tag Selected as Character</a>.</p>
+        <a href="#tag-selected-as-character">Tag Selected as Character</a>.
+        Right-click a character for <strong>Rename...</strong> and a
+        <strong>Sets</strong> submenu that selects that character's
+        <a href="#sets-pose-menus">sets</a>.</p>
       </div>
       <div class="feature">
         <div class="glyph">&#128269;</div>
@@ -247,14 +254,14 @@
     </section>
 
     <h3 id="corner-toolbar">Corner toolbar</h3>
-    <p>Six icon-only buttons sit in the menu bar's own top-right corner &mdash;
+    <p>Seven icon-only buttons sit in the menu bar's own top-right corner &mdash;
     left to right: Character Panel toggle, Clip Style cycle, Preview toggle,
-    Clip Previewer launch, Clip Remote launch, and Ask AI.</p>
+    Clip Previewer launch, Clip Remote launch, Pose Tool launch, and Ask AI.</p>
     <p><img src="assets/img/AH_icons.png" alt="AnimHub's corner toolbar: five icon buttons"
        style="border:1px solid var(--border); border-radius:6px; background:var(--bg-elev); padding:6px;"></p>
     <div class="note">
-      This screenshot predates the Clip Remote launch button added below -
-      due for a refresh.
+      This screenshot predates the Clip Remote and Pose Tool launch buttons
+      described below - due for a refresh.
     </div>
     <div class="feature-grid">
       <div class="feature">
@@ -286,6 +293,13 @@
         <h4>Clip Remote</h4>
         <p>Opens the floating remote-control nav bar - see
         <a href="#clip-remote">Clip Remote (floating nav bar)</a>.</p>
+      </div>
+      <div class="feature">
+        <div class="glyph"><img src="assets/img/icon-pose-tool.png" alt="" style="width:20px;height:20px;border-radius:4px;"></div>
+        <h4>Pose Tool</h4>
+        <p>Opens the pose and animation library - see
+        <a href="app-pose-tool.html">Pose Tool</a> and
+        <a href="#sets-pose-menus">Sets, Pose and Pose Tool menus</a>.</p>
       </div>
       <div class="feature">
         <div class="glyph"><img src="assets/img/icon-ai-companion-inapp.png" alt="" style="width:20px;height:20px;border-radius:4px;"></div>
@@ -765,6 +779,48 @@
     its whole per-character-slot export loop in this, so an export never
     leaves the scene's layer visibility changed afterward.</p>
 
+    <h2 id="sets-pose-menus">Sets, Pose and Pose Tool menus (right-click)</h2>
+    <p>Every clip preview surface carries the same three submenus, built by one
+    shared function so they can never drift apart between widgets:</p>
+    <div class="table-wrap">
+    <table>
+      <tr><th>Where</th><th>Menu</th></tr>
+      <tr><td>Clip row thumbnail (Preview row style)</td><td>name, Generate Preview, <strong>Sets, Pose, Pose Tool</strong>, Export</td></tr>
+      <tr><td>Right-click anywhere on a clip row (every row style)</td><td>name, <strong>Sets, Pose, Pose Tool</strong></td></tr>
+      <tr><td>Clip Previewer tile</td><td>name, Sync Take, Generate Clip Preview, Delete Preview, <strong>Sets, Pose, Pose Tool</strong>, Export</td></tr>
+      <tr><td>Empty area of the clip list</td><td><strong>Sets, Pose</strong> (no clip, so no Pose Tool entry)</td></tr>
+      <tr><td>Character panel tree (a character row)</td><td>Rename..., <strong>Sets</strong> (that character's sets only)</td></tr>
+    </table>
+    </div>
+    <ul>
+      <li><strong>Sets</strong> lists the
+        <a href="app-character-setup.html#sets-tab">character sets</a> of the
+        clip's export characters (or every character, if the clip has none).
+        In the character panel it lists just the right-clicked character's
+        sets &mdash; the quickest way to grab a set without touching a clip.
+        Picking one selects its controls; Shift adds to the selection.
+        Controls missing from the scene are reported, never guessed.</li>
+      <li><strong>Pose &gt; Copy Pose</strong> stores the selected controls'
+        current values in a session clipboard; <strong>Paste Pose</strong> sets
+        <em>and keys</em> them on the selected controls, matched by name and
+        independent of namespace &mdash; one undo step.</li>
+      <li><strong>Pose Tool &gt; Create Clip...</strong> saves the selected
+        controls' animation over the clip's frame range into the
+        <a href="app-pose-tool.html">Pose Tool</a> library, with a thumbnail and
+        a hover preview, and an open Pose Tool jumps straight to the new
+        item.</li>
+    </ul>
+    <p>The intended workflow is two right-clicks: <strong>Sets &gt; Arms</strong>
+    to select part of the rig, then <strong>Pose &gt; Copy Pose</strong> or
+    <strong>Pose Tool &gt; Create Clip...</strong> to capture it.</p>
+    <div class="note">
+      Every submenu is constructed with its parent menu as its Qt owner. The
+      shorter <code>menu.addMenu("title")</code> form returns a wrapper that
+      Python can garbage-collect once the helper that built it returns,
+      deleting the submenu before it is ever shown &mdash; a bug found in the
+      Pose Tool and closed off here before it could surface.
+    </div>
+
     <h2 id="clip-preview-thumbnails">Clip preview thumbnails</h2>
     <p><code>clip_preview.py</code> captures small (220x124) JPEG frame-sequence
     playblasts per clip for the hover-preview thumbnail &mdash; separate from
@@ -797,8 +853,28 @@
       window, no RefreshCoreTools or Maya restart needed. This setting
       replaced a series of hardcoded passes (80ms &rarr; 33ms &rarr; 16ms &rarr;
       19ms) before it became clear this just needed to be a real,
-      user-facing setting.
+      user-facing setting. The same setting now drives the
+      <a href="app-pose-tool.html">Pose Tool</a>'s previews too.
     </div>
+    <p><strong>At most 60 images per clip.</strong> Every hover preview plays a
+    long clip as at most 60 evenly spaced frames (every Nth frame), the same
+    cap the Pose Tool applies when it captures. A clip therefore plays through
+    at the same pace in AnimHub, the Clip Previewer and the Pose Tool, and a
+    hover never loads hundreds of images. Capture still writes every frame;
+    the thinning happens when a hover loads them, so existing previews
+    benefit without a recapture. (A real-time, scene-frame-rate playback was
+    tried and reverted: the brisk, thinned playback read better to the
+    animators using it.)</p>
+    <p><strong>Wall-clock playback.</strong> Players used to advance one image
+    per timer tick, so whenever Maya's main thread delivered ticks late,
+    playback silently slowed down &mdash; the same clip visibly lagged in
+    AnimHub compared to the lighter Pose Tool window. Every player now picks
+    the image to show from elapsed time on a precise timer polling at twice
+    the image rate: a late tick <em>skips ahead</em> instead of falling
+    behind, and every preview runs at exactly the configured speed however
+    busy Maya is. A regression test stalls the main thread for 300&nbsp;ms in
+    each of the five players and checks they all land on the frame the
+    clock expects.</p>
 
     <h2 id="cf-clip-previewer">
       <img src="assets/img/icon-clip-previewer.png" alt=""
@@ -815,6 +891,16 @@
     so a group created in AnimHub's own
     <a href="#groups">Groups dialog</a> shows up here automatically (this
     window can filter by group, not create/rename/delete one).</p>
+    <p>Tiles look like CF Pose Tool items: a framed card with the
+    thumbnail and the clip name underneath (long names are shortened;
+    the tooltip shows the full name and frame range). The card highlights
+    on hover, and the clip you last clicked to sync stays framed in the
+    accent color. A <strong>Size</strong> slider at the bottom right,
+    as in the Pose Tool, scales the cards and is remembered between
+    sessions. A <strong>Time / Name</strong> combo next to the group
+    filter orders the cards the same way AnimHub orders its clip rows; it
+    always opens on Time, AnimHub's default, so both windows match. The
+    screenshot below predates these cards.</p>
     <div class="shot-row">
       <div class="shot">
         <img src="assets/img/ClipPreviewereUI.png" alt="AnimHub's main window docked beside the standalone Clip Previewer gallery window">
@@ -901,7 +987,8 @@
     <strong>Character</strong> and <strong>File Name</strong> columns
     are editable right in the tree &mdash; double-click a cell, or
     right-click &gt; Rename (which starts editing the Character cell,
-    same as a double-click there would). <strong>Asset</strong> and
+    same as a double-click there would). The same right-click menu has a
+    <strong>Sets</strong> submenu for selecting that character's sets. <strong>Asset</strong> and
     <strong>Export From</strong> stay display-only here (enum-backed,
     not free text &mdash; still editable from the full Character Setup
     Tool). Editing the Character cell also renames the underlying Maya
@@ -992,17 +1079,20 @@
     too &mdash; they cycle within the selected group only, and Current
     becomes a no-op rather than reframing to it if the playhead happens to
     sit inside a clip outside the selected group.</p>
-    <p><strong>Preview Toggle</strong> &mdash; the same icon, and the same
-    underlying <a href="framework.html#animhub-interface-settings">Settings
-    &gt; AnimHub &gt; Interface</a> setting, as the main window's own corner
-    Preview Toggle button (see <a href="#corner-toolbar">Corner toolbar</a>
-    above) &mdash; one setting exposed on two surfaces, not a second
-    independent toggle. Gates the hover preview below.</p>
+    <p><strong>Preview Toggle</strong> &mdash; the same icon as the main
+    window's corner Preview Toggle (see <a href="#corner-toolbar">Corner
+    toolbar</a> above), but its own setting, <strong>on by default</strong>:
+    turning row-hover previews off in the main window doesn't silence
+    search previews. The icon greys out when off. Gates the hover preview
+    below.</p>
     <p><strong>Search-hover preview</strong> &mdash; hovering a match in the
     search popup (with the toggle above on) triggers the same captured-frame
     playback as <a href="#hover-preview-popup">Hover preview popup</a>, just
     keyed off whichever match row the cursor is currently over instead of
-    whichever clip row.</p>
+    whichever clip row. The preview opens directly under the results
+    list, left-aligned with it (above, if the list opens upward or there's
+    no room below), so it never covers the list, the search box or the
+    windows beside it; clips without a generated preview show nothing.</p>
     <p><strong>Play</strong> &mdash; the same sync-then-play-once behavior a
     clip row's own Alt+click gesture already triggers, retargeted at
     whichever clip is currently under the playhead (respecting the group

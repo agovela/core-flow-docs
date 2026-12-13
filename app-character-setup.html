@@ -25,6 +25,8 @@
         <li><a href="app-animhub.html">AnimHub</a></li>
         <li><a href="app-batch.html">Batch</a></li>
         <li><a href="app-character-setup.html" class="active">Character Setup</a></li>
+        <li><a href="app-mesh-exporter.html">Mesh Exporter</a></li>
+        <li><a href="app-pose-tool.html">Pose Tool</a></li>
         <li><a href="app-quicklaunch.html">QuickLaunch</a></li>
         <li><a href="app-utilities.html">Utilities</a></li>
       </ul>
@@ -35,12 +37,13 @@
         <li><a href="app-ai-companion.html">AI Companion</a></li>
         <li><a href="ai-showcase.html">AI in Action</a></li>
         <li><a href="api-clips.html">ClipsAPI</a></li>
+        <li><a href="api-meshes.html">MeshExportAPI</a></li>
         <li><a href="api-ai-providers.html">AI Provider Backend</a></li>
       </ul>
     </div>
     <div class="nav-group">
       <h6 class="tier"><span class="tier-index">3</span>Shared Foundation</h6>
-      <ul><li><a href="framework.html">Framework</a></li></ul>
+      <ul><li><a href="framework.html">Framework</a></li><li><a href="blender.html">Blender</a></li></ul>
     </div>
   </nav>
 
@@ -153,6 +156,11 @@
         connected joint), stored as real per-element Maya data rather than an
         opaque blob, intended as the data layer under a future
         paperdoll/perspective-view picker UI.</li>
+      <li><strong>Sets</strong> &mdash; named groups of controls ("Arms",
+        "Face", ...) that select a part of the rig in one click from
+        <a href="app-animhub.html#sets-pose-menus">AnimHub</a> and the
+        <a href="app-pose-tool.html#sets">Pose Tool</a>. See
+        <a href="#sets-tab">Sets tab</a>.</li>
     </ul>
     <p>It's a clean-room redesign of an earlier, unrelated
     character-authoring tool, informed by years of that tool's own real
@@ -193,6 +201,7 @@
       <tr><td><code>CF_CharacterMap</code></td><td>message</td><td>Schema slot only &mdash; <strong>no UI built on it yet</strong>, reserved for a feature not yet ported. <span class="tag gap">Gap</span></td></tr>
       <tr><td><code>CF_CharSockets</code></td><td>compound, multi</td><td>One element per socket.</td></tr>
       <tr><td><code>CF_CharSocketName</code> / <code>CF_CharSocketJoint</code></td><td>string / message</td><td>Socket's name and its joint connection &mdash; children of the sockets compound.</td></tr>
+      <tr><td><code>CF_CharSets</code></td><td>message</td><td>Link to the character's <code>CF_Character_Sets</code> node, created on demand with the first set &mdash; see <a href="#sets-tab">Sets tab</a>.</td></tr>
     </table>
     </div>
 
@@ -245,7 +254,9 @@
     <p><strong>Attach row</strong> &mdash; <strong>Attach To...</strong> (pick any other
     character in the scene as parent; forces type to <code>Attachment</code>) /
     <strong>Detach</strong>.</p>
-    <p><strong>Sockets panel</strong> (bottom, labeled "SOCKETS &mdash; &lt;character
+    <p><strong>Detail tabs</strong> (bottom) &mdash; <strong>Sockets</strong> and
+    <strong>Sets</strong>.</p>
+    <p><strong>Sockets tab</strong> (labeled "SOCKETS &mdash; &lt;character
     name&gt;")</p>
     <ul>
       <li><strong>Add Socket</strong> (prompts for a name) / <strong>Remove
@@ -259,6 +270,48 @@
         element index, not row position &mdash; removing a socket can leave
         gaps, so any code holding onto "socket 2" needs to track that index,
         not a list offset.</li>
+    </ul>
+
+    <h2 id="sets-tab">Sets tab</h2>
+    <p>Named control sets per character &mdash; the "select a part of the rig"
+    layer under AnimHub's right-click <strong>Sets</strong> menus and the Pose
+    Tool's <strong>SETS</strong> panel and <strong>Apply to &gt; Set</strong>
+    targets.</p>
+    <div class="shot-row">
+      <div class="shot">
+        <img src="assets/img/CharacterSetup_Sets.png" alt="Character Setup's Sets tab: a sets list on the left with Add, Rename and Delete, and the selected set's controls on the right with Add, Remove and a search field; one missing control is shown dimmed">
+        <div class="shot-label">Sets tab</div>
+        <p class="shot-caption">Sets on the left, the selected set's controls on the right.
+        <code>brow_ctrl</code> is dimmed: it's in the set but not in the scene.</p>
+      </div>
+    </div>
+    <h3>Storage</h3>
+    <ul>
+      <li>One Maya <code>network</code> node per character, named
+        <code>CF_Character_Sets</code>, linked through the character's
+        <code>CF_CharSets</code> message attribute. Characters find their node
+        through that link, never by name.</li>
+      <li><strong>Each set is one string attribute</strong> on that node: the
+        attribute name is the set name, the value a CSV of control
+        <strong>short names</strong>. No namespaces, so a set authored in the
+        rig file works on every referenced copy of it; commas are safe
+        separators because Maya node names can't contain them.</li>
+      <li>A set name has to be a legal attribute name, so it's sanitized up
+        front ("Left Arm" &rarr; <code>Left_Arm</code>) rather than letting Maya
+        reject or silently mangle it.</li>
+      <li>Stored names resolve back to scene nodes through one shared helper:
+        the control rig's namespace, then the export asset's, then the
+        character node's, then a <em>unique</em> scene-wide match. Anything
+        else is reported as missing &mdash; never guessed.</li>
+    </ul>
+    <h3>UI</h3>
+    <ul>
+      <li><strong>Left &mdash; sets</strong>: Add, Rename, Delete. Double-click
+        a set to select its controls; right-click for Select Controls in
+        Scene, Add Selected Controls, Rename, Delete.</li>
+      <li><strong>Right &mdash; the selected set's controls</strong>: Add (the
+        current Maya selection), Remove, and a search field. Controls not in
+        the scene are dimmed; double-click one to select it.</li>
     </ul>
 
     <h2 id="public-api">Public API other tools use</h2>
@@ -283,8 +336,17 @@
       <li><strong><code>CFCharacter</code></strong> itself &mdash; <code>.name</code>,
         <code>.export_name</code>, <code>.uuid</code>, <code>.char_type</code>,
         <code>.bake_mode</code>, <code>.control_rig</code>, <code>.export_asset</code>,
-        <code>.parent_character</code>, <code>.attachments</code>, plus the
-        create/delete/rename/validate/attach/socket methods above.</li>
+        <code>.parent_character</code>, <code>.attachments</code>,
+        <code>.sets_node</code>, plus the create/delete/rename/validate/attach/socket
+        methods above.</li>
+      <li><strong><code>character/sets.py</code></strong> &mdash;
+        <code>CFSets.for_character(char, create=False)</code> with
+        <code>names()</code>, <code>add()</code>, <code>rename()</code>,
+        <code>remove()</code>, <code>controls()</code>,
+        <code>add_controls()</code>, <code>remove_controls()</code>,
+        <code>resolve(name, char)</code> &rarr; <code>(found, missing)</code> and
+        <code>select()</code>; plus <code>scene_sets()</code> for every
+        character that has sets.</li>
     </ul>
 
     <h2 id="importing-from-a-legacy-setup">Legacy Data Migration</h2>

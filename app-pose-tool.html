@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Pose Tool — Core Flow Tools Docs</title>
+<link rel="stylesheet" href="assets/docs.css">
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar">
+    <div class="brand">
+      <img class="logo" src="assets/img/coreflow-logo.png" alt="">
+      <a href="index.html">Core Flow Tools<span class="tag">Technical Docs</span></a>
+    </div>
+    <div class="case-study-link">
+      <a href="../">&larr; Core Flow Tools Case Study</a>
+    </div>
+    <div class="nav-group">
+      <h6>Overview</h6>
+      <ul><li><a href="index.html">Home</a></li></ul>
+    </div>
+    <div class="nav-group">
+      <h6 class="tier"><span class="tier-index">1</span>Applications</h6>
+      <ul>
+        <li><a href="app-animhub.html">AnimHub</a></li>
+        <li><a href="app-batch.html">Batch</a></li>
+        <li><a href="app-character-setup.html">Character Setup</a></li>
+        <li><a href="app-mesh-exporter.html">Mesh Exporter</a></li>
+        <li><a href="app-pose-tool.html" class="active">Pose Tool</a></li>
+        <li><a href="app-quicklaunch.html">QuickLaunch</a></li>
+        <li><a href="app-utilities.html">Utilities</a></li>
+      </ul>
+    </div>
+    <div class="nav-group">
+      <h6 class="tier"><span class="tier-index">2</span>AI Core</h6>
+      <ul>
+        <li><a href="app-ai-companion.html">AI Companion</a></li>
+        <li><a href="ai-showcase.html">AI in Action</a></li>
+        <li><a href="api-clips.html">ClipsAPI</a></li>
+        <li><a href="api-meshes.html">MeshExportAPI</a></li>
+        <li><a href="api-ai-providers.html">AI Provider Backend</a></li>
+      </ul>
+    </div>
+    <div class="nav-group">
+      <h6 class="tier"><span class="tier-index">3</span>Shared Foundation</h6>
+      <ul><li><a href="framework.html">Framework</a></li><li><a href="blender.html">Blender</a></li></ul>
+    </div>
+  </nav>
+
+  <main class="content">
+    <header class="doc-header">
+      <div class="tier-pill applications">Tier 1 &middot; Applications</div>
+      <div class="kicker">Animation</div>
+      <div class="title-row">
+        <img class="app-icon" src="assets/img/icon-pose-tool.png" alt="">
+        <h1>Pose Tool</h1>
+      </div>
+      <p class="sub" style="margin-top:14px"><code>dcc/maya/pose/pose_tool/main_window.py</code> &mdash;
+      <code>CFPoseToolWindow</code>
+      (<code>WINDOW_OBJECT_NAME = "CF_PoseToolWindow"</code>), launched from
+      <strong>Animation &gt; CF Pose Tool</strong> or AnimHub's corner toolbar.
+      A library of saved <strong>poses</strong>, <strong>animation clips</strong>
+      and <strong>mirror tables</strong>, applied back onto any copy of a rig
+      &mdash; and wired both ways into <a href="app-animhub.html">AnimHub</a>'s
+      clips.</p>
+      <div class="icon-note">Clean-room design informed by established,
+      open-source pose-library workflows (folder-based libraries, blend and
+      mirror on apply). No code was taken; the file format, engine and UI are
+      this project's own.</div>
+    </header>
+
+    <div class="design-goals">
+      <div class="dg-head">Design goals</div>
+      <div class="dg-row">
+        <div class="dg-num">1</div>
+        <div class="dg-label">Problem</div>
+        <p class="dg-body">Animators rebuild the same poses and cycles over and
+        over &mdash; a hand pose, a guard, a walk &mdash; because there's no
+        shared place to keep them that survives a new scene, a renamed
+        reference or a second copy of the rig. Getting animation from a pose
+        library into a clip-based export workflow is a separate, manual
+        chore.</p>
+      </div>
+      <div class="dg-row">
+        <div class="dg-num">2</div>
+        <div class="dg-label">Architectural decision</div>
+        <p class="dg-body">A plain-folder library (one folder per item, a JSON
+        file plus a thumbnail) with no database, controls stored by
+        <strong>short name</strong> and resolved at apply time, and one shared
+        engine behind every entry point &mdash; the Pose Tool window, AnimHub's
+        right-click Copy/Paste Pose, and the clip round trip between the two.
+        Character sets (authored once in Character Setup) are the common way
+        to say "this part of the rig" everywhere.</p>
+      </div>
+      <div class="dg-row">
+        <div class="dg-num">3</div>
+        <div class="dg-label">Production benefit</div>
+        <p class="dg-body">Any saved item applies to any referenced copy of the
+        rig, with blend, additive, mirror and keying on apply. A library
+        animation becomes a named AnimHub clip in one click &mdash; or a whole
+        selection of them, laid out back to back &mdash; and any AnimHub clip
+        goes back into the library just as fast.</p>
+      </div>
+    </div>
+
+    <div class="diagram-wrap">
+      <svg viewBox="0 0 720 250" xmlns="http://www.w3.org/2000/svg" role="img"
+           aria-label="Pose Tool data flow: the folder library feeds a shared pose and animation engine; the engine applies to the scene through character sets or namespaces, and exchanges clips with AnimHub in both directions.">
+        <g font-family="'Segoe UI', sans-serif">
+          <rect x="30" y="20" width="190" height="56" rx="8" fill="#26292f" stroke="#7ad4ff"></rect>
+          <text x="125" y="44" text-anchor="middle" font-size="12.5" fill="#dcdcdc" font-weight="600">Folder library</text>
+          <text x="125" y="62" text-anchor="middle" font-size="10" fill="#8b8e96">.cfpose &middot; .cfanim &middot; .cfmirror</text>
+
+          <rect x="265" y="20" width="190" height="56" rx="8" fill="#26292f" stroke="#7ad4ff"></rect>
+          <text x="360" y="44" text-anchor="middle" font-size="12.5" fill="#dcdcdc" font-weight="600">Pose / anim engine</text>
+          <text x="360" y="62" text-anchor="middle" font-size="10" fill="#8b8e96">blend &middot; additive &middot; mirror &middot; key</text>
+
+          <rect x="500" y="20" width="190" height="56" rx="8" fill="#26292f" stroke="#3a3d44"></rect>
+          <text x="595" y="44" text-anchor="middle" font-size="12.5" fill="#dcdcdc" font-weight="600">AnimHub clips</text>
+          <text x="595" y="62" text-anchor="middle" font-size="10" fill="#8b8e96">named frame ranges</text>
+
+          <rect x="150" y="160" width="190" height="50" rx="8" fill="#26292f" stroke="#3a3d44"></rect>
+          <text x="245" y="181" text-anchor="middle" font-size="12" fill="#dcdcdc">Character sets</text>
+          <text x="245" y="198" text-anchor="middle" font-size="10" fill="#8b8e96">from Character Setup</text>
+
+          <rect x="380" y="160" width="190" height="50" rx="8" fill="#26292f" stroke="#3a3d44"></rect>
+          <text x="475" y="181" text-anchor="middle" font-size="12" fill="#dcdcdc">Rig in the scene</text>
+          <text x="475" y="198" text-anchor="middle" font-size="10" fill="#8b8e96">any namespace / reference</text>
+
+          <line x1="220" y1="48" x2="263" y2="48" stroke="#5b8fa8" stroke-width="1.4"></line>
+          <line x1="455" y1="40" x2="498" y2="40" stroke="#5b8fa8" stroke-width="1.4"></line>
+          <line x1="498" y1="58" x2="455" y2="58" stroke="#9c85b0" stroke-width="1.4" stroke-dasharray="4 3"></line>
+          <text x="476" y="34" text-anchor="middle" font-size="9" fill="#8b8e96">clip</text>
+          <text x="476" y="72" text-anchor="middle" font-size="9" fill="#8b8e96">save</text>
+          <line x1="330" y1="76" x2="270" y2="158" stroke="#5b8fa8" stroke-width="1.3"></line>
+          <line x1="390" y1="76" x2="455" y2="158" stroke="#5b8fa8" stroke-width="1.3"></line>
+          <line x1="340" y1="185" x2="378" y2="185" stroke="#5b8fa8" stroke-width="1.3"></line>
+        </g>
+      </svg>
+    </div>
+    <p class="diagram-caption">One engine serves every entry point. Items carry
+    short control names and resolve against the scene at apply time &mdash;
+    through a character set, a namespace, or the current selection.</p>
+
+    <div class="shot-row">
+      <div class="shot">
+        <img src="assets/img/PoseTool_UI.png" alt="The Pose Tool window: a folder tree and character sets on the left, a grid of animation items in the middle, and the details panel on the right with Apply to set to a character set">
+        <div class="shot-label">The window</div>
+        <p class="shot-caption">Folders and the scene's character sets on the left, the
+        current folder's items in the middle, the selected item's details and
+        apply options on the right &mdash; here applying only to the
+        <em>Arms</em> set.</p>
+      </div>
+    </div>
+
+    <h2 id="layout">Layout</h2>
+    <div class="feature-grid">
+      <div class="feature">
+        <div class="glyph">&#9776;</div>
+        <h4>Menu + top bar</h4>
+        <p>File (library folder, Explorer, Refresh), New (Pose, Animation,
+        Mirror Table, Folder), a <strong>+ New</strong> button, a search field
+        that matches names <em>and comments</em> in the current folder and
+        below, and a type filter.</p>
+      </div>
+      <div class="feature">
+        <div class="glyph">&#128193;</div>
+        <h4>Folders</h4>
+        <p>The library as a folder tree, with New / Rename / Delete / Show in
+        Explorer on right-click. The last folder is remembered.</p>
+      </div>
+      <div class="feature">
+        <div class="glyph">&#9673;</div>
+        <h4>Sets</h4>
+        <p>Every character in the scene with its sets. Click selects a set's
+        controls, Shift+click adds; incomplete sets are dimmed. See
+        <a href="#sets">Character sets</a>.</p>
+      </div>
+      <div class="feature">
+        <div class="glyph">&#9638;</div>
+        <h4>Item grid</h4>
+        <p>Badged tiles (POSE / ANIM / MIRROR) with a size slider. Animations
+        play on hover. Ctrl/Shift+click to multi-select, double-click to
+        apply.</p>
+      </div>
+      <div class="feature">
+        <div class="glyph">&#9881;</div>
+        <h4>Details / save panel</h4>
+        <p>The current item's info and apply options &mdash; or, while saving,
+        the New Pose / Animation / Mirror Table form.</p>
+      </div>
+    </div>
+
+    <h2 id="saving">Saving items</h2>
+    <p>New Pose, Animation and Mirror Table save from the current Maya
+    selection into the selected folder, with a live count of what's
+    selected.</p>
+    <ul>
+      <li><strong>Pose</strong> &mdash; every keyable, unlocked, scalar channel
+        of the selected controls. Channels driven by something that can't be
+        set (a constraint, an expression) are skipped.</li>
+      <li><strong>Animation</strong> &mdash; the controls' keys over a frame range
+        (with tangents and weights), with boundary keys added so the clip is
+        self-contained. Channels driven by other settable sources are
+        sampled per frame; channels that never move are stored as one value.
+        A hover-preview sequence is captured on save.</li>
+      <li><strong>Mirror table</strong> &mdash; see <a href="#mirror">Mirror
+        tables</a>.</li>
+      <li>Thumbnails are viewport snapshots, captured on demand or on save.
+        Saving over an existing name asks first.</li>
+    </ul>
+
+    <h2 id="applying">Applying items</h2>
+    <div class="table-wrap">
+    <table>
+      <tr><th>Option</th><th>What it does</th></tr>
+      <tr><td><strong>Apply to</strong></td><td><em>Selected controls</em> (matched by name) &middot; <em>Saved namespace</em> &middot; any <em>namespace</em> in the scene &middot; <em>Set: character &rsaquo; set</em> &mdash; only the item's controls in that set, no selection needed.</td></tr>
+      <tr><td><strong>Key</strong></td><td>Set keys on the applied channels.</td></tr>
+      <tr><td><strong>Mirror</strong></td><td>Apply through the folder's mirror table.</td></tr>
+      <tr><td><strong>Additive</strong> (poses)</td><td>Add the pose on top of the current values.</td></tr>
+      <tr><td><strong>Blend</strong> (poses)</td><td>-30% to 130%. Dragging blends <em>live</em> from the current pose to the saved one as a single undo step; starting values are cached so a drag never compounds onto itself.</td></tr>
+      <tr><td><strong>Paste</strong> (animations)</td><td><em>Replace range</em>, <em>Insert</em> (push later keys back to make room) or <em>Replace all</em>.</td></tr>
+      <tr><td><strong>Start at current frame</strong></td><td>Paste from the current frame instead of the saved frames.</td></tr>
+    </table>
+    </div>
+    <p>Every apply is one undo step, and every option is remembered. A
+    one-control item applied to one selected control maps across even when
+    the names differ &mdash; handy for copying a pose between two props.</p>
+
+    <h2 id="mirror">Mirror tables</h2>
+    <p>A mirror table records each control's opposite (found by name:
+    <code>_L</code>/<code>_R</code>, <code>L_</code>/<code>R_</code>,
+    <code>Left</code>/<code>Right</code>, ...) and how each translate and rotate
+    channel flips across the mirror plane.</p>
+    <ul>
+      <li>It is built <strong>once, from the rig's rest pose</strong>. The flip
+        signs come from rest orientations &mdash; translation from the parent
+        space's axes, rotation from the control's own axes, with rotation
+        flipping the opposite way because it is a pseudovector. Building it
+        from a posed rig would read the pose as the neutral axes and flip
+        wrongly, so the tool asks for the rest pose explicitly.</li>
+      <li>A table covers its own folder and every folder below it, so one table
+        per character folder is enough.</li>
+      <li>A mirror table item also mirrors the <em>current</em> scene pose:
+        Swap, Left &rarr; Right, or Right &rarr; Left.</li>
+    </ul>
+    <p>A test mirrors a pose through a table and checks the result against a
+    true geometric reflection of the controls.</p>
+
+    <h2 id="sets">Character sets</h2>
+    <p>Sets are authored in <a href="app-character-setup.html#sets-tab">Character
+    Setup</a> and used here in two ways: the <strong>SETS</strong> panel selects
+    a set's controls in one click, and <strong>Apply to &gt; Set</strong> applies
+    an item to just that part of the rig without touching the selection. The
+    panel re-reads the scene when the mouse returns to it, but only rebuilds
+    when something actually changed.</p>
+
+    <h2 id="animhub">Working with AnimHub</h2>
+    <div class="feature-grid">
+      <div class="feature">
+        <div class="glyph">&#8594;</div>
+        <h4>Create Clip</h4>
+        <p>Right-click an animation &gt; AnimHub &gt; <strong>Create Clip</strong>
+        pastes it and creates a matching AnimHub clip, named after the item.
+        <strong>Create Clip with Offset...</strong> asks for the start frame
+        and shifts the keys to it.</p>
+      </div>
+      <div class="feature">
+        <div class="glyph">&#8649;</div>
+        <h4>Apply with Offsets</h4>
+        <p>With several animations selected: lay them out back to back, one
+        clip each, as one undo step. They start in alphabetical order; drag
+        the rows to reorder them (Sort A-Z puts it back). Each clip
+        starts the offset after the previous one's end (ends on 100,
+        offset 10 &rarr; next starts on 110).</p>
+      </div>
+      <div class="feature">
+        <div class="glyph">&#8592;</div>
+        <h4>From AnimHub</h4>
+        <p>AnimHub's right-click <strong>Pose Tool &gt; Create Clip...</strong>
+        saves the selected controls over a clip's range into the library,
+        with a thumbnail and hover preview.</p>
+      </div>
+    </div>
+    <div class="shot-row">
+      <div class="shot">
+        <img src="assets/img/PoseTool_ApplyWithOffsets.png" alt="The Apply with Offsets dialog: Start frame 100, Offset between clips 10 frames, and a table listing each animation's frame count and planned range in alphabetical order">
+        <div class="shot-label">Apply with Offsets</div>
+        <p class="shot-caption">A start frame and an offset; the table previews every clip's range
+        before anything touches the scene. Drag its rows to change the order.</p>
+      </div>
+    </div>
+    <p>Clips are created exactly like AnimHub's own Add Clip (unique names,
+    the same character auto-sync), and an open AnimHub refreshes on its own.
+    An animation that matches no controls is skipped and named, without
+    shifting the others.</p>
+
+    <h2 id="menus">Right-click menus</h2>
+    <div class="table-wrap">
+    <table>
+      <tr><th>Selection</th><th>Menu</th></tr>
+      <tr><td>One item</td><td>Apply &middot; Apply To &rsaquo; (any target) &middot; Select Controls &middot; AnimHub &rsaquo; Create Clip / Create Clip with Offset... &middot; Update Thumbnail &middot; Rename &middot; Move &rsaquo; New Folder... / any folder &middot; Delete &middot; Show in Explorer</td></tr>
+      <tr><td>Several items</td><td>Move &rsaquo; New Folder... / any folder &middot; AnimHub &rsaquo; Apply with Offsets... &middot; Delete</td></tr>
+      <tr><td>Empty grid</td><td>New &rsaquo; Pose / Animation / Mirror Table / Folder</td></tr>
+    </table>
+    </div>
+    <p><strong>Apply To</strong> applies straight away and remembers the choice
+    for the next Apply. Right-clicking inside a multi-selection keeps it.</p>
+
+    <h2 id="previews">Hover previews</h2>
+    <p>Animation items play on hover, in the grid and the details panel,
+    through the same clip-preview framework as AnimHub: the same playback
+    speed setting, the same 60-image cap, and the same wall-clock playback
+    that keeps time when Maya is busy. See
+    <a href="app-animhub.html#clip-preview-thumbnails">AnimHub &rsaquo; Clip
+    preview thumbnails</a>.</p>
+
+    <h2 id="format">On-disk format</h2>
+<pre><code>&lt;library&gt;/
+    Hero/                      a folder (category)
+        Idle.cfpose/           an item = a folder with a type suffix
+            item.json          {"metadata": {...}, "data": {...}}
+            thumbnail.jpg
+        Walk.cfanim/
+            item.json
+            thumbnail.jpg
+            sequence/frame.####.jpg     hover-preview frames
+        Hero.cfmirror/         mirror table for Hero/ and below
+            item.json</code></pre>
+    <ul>
+      <li>Metadata holds the name, type, comment, owner and created date (plus
+        the frame range for animations). Data holds short control names
+        mapped to values, or to keys with tangents for animations.</li>
+      <li>The library code is pure Python with no Maya dependency, so listing,
+        saving and searching are plain file operations, fully tested without
+        Maya. Saves are written to a temp file and swapped in, so an
+        interrupted save never leaves a half-written item.</li>
+    </ul>
+
+    <h2 id="design-notes">Design notes worth knowing</h2>
+    <ul>
+      <li>Two Qt lifetime bugs that only appeared inside a live Maya dock shaped
+        the UI code, and both now have regression tests: form-row labels are
+        always created and owned by the panel, never fetched back from the
+        layout; and submenus are always constructed with their parent menu as
+        owner.</li>
+      <li>A live blend drag re-applies from cached starting values on every
+        move, so dragging back and forth never accumulates error.</li>
+      <li>Deliberately deferred: drag-and-drop between folders, and
+        middle-mouse drag-to-blend on a tile. <span class="tag gap">Gap</span></li>
+    </ul>
+
+    <footer class="doc-footer">
+      <span>&larr; <a href="index.html">Back to overview</a></span>
+      <span>Source: <code>docs/apps/pose_tool.md</code></span>
+    </footer>
+  </main>
+</div>
+<footer class="site-footer">
+  Selected technical documentation for Core Flow Tools, an independent R&amp;D
+  project. &middot; <a href="../">&larr; Back to the case study</a>
+</footer>
+</body>
+</html>

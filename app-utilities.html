@@ -25,6 +25,8 @@
         <li><a href="app-animhub.html">AnimHub</a></li>
         <li><a href="app-batch.html">Batch</a></li>
         <li><a href="app-character-setup.html">Character Setup</a></li>
+        <li><a href="app-mesh-exporter.html">Mesh Exporter</a></li>
+        <li><a href="app-pose-tool.html">Pose Tool</a></li>
         <li><a href="app-quicklaunch.html">QuickLaunch</a></li>
         <li><a href="app-utilities.html" class="active">Utilities</a></li>
       </ul>
@@ -35,12 +37,13 @@
         <li><a href="app-ai-companion.html">AI Companion</a></li>
         <li><a href="ai-showcase.html">AI in Action</a></li>
         <li><a href="api-clips.html">ClipsAPI</a></li>
+        <li><a href="api-meshes.html">MeshExportAPI</a></li>
         <li><a href="api-ai-providers.html">AI Provider Backend</a></li>
       </ul>
     </div>
     <div class="nav-group">
       <h6 class="tier"><span class="tier-index">3</span>Shared Foundation</h6>
-      <ul><li><a href="framework.html">Framework</a></li></ul>
+      <ul><li><a href="framework.html">Framework</a></li><li><a href="blender.html">Blender</a></li></ul>
     </div>
   </nav>
 
@@ -84,18 +87,6 @@
     configured to hide shapes, attributes, and connections, showing only the
     DAG hierarchy. No custom logic beyond native Maya UI commands &mdash; a
     lightweight second Outliner, nothing more.</p>
-
-    <h2 id="toggle-y-z-up-axis">Toggle Y/Z Up Axis</h2>
-    <p><code>menu_tools/Utilities/Toggle_Y_Z_UpAxis.py</code> &mdash; a one-shot
-    action with no window. Flips Maya's current up-axis (Y-up &lt;-&gt; Z-up)
-    and, either direction, resets the <code>top</code>/<code>front</code>/<code>side</code>/<code>persp</code>
-    camera rotations to canonical orientations, recenters the persp camera's
-    pivot to the origin, and frames all views. It's a toggle, not a picker
-    &mdash; running it just flips whichever axis is currently active. The
-    actual axis-flip logic lives outside CoreTools proper (a shared utility
-    module the launcher imports and calls), so this launcher itself is a
-    thin shim around that external function, not a self-contained
-    implementation.</p>
 
     <h2 id="settings">
       <img src="assets/img/icon-settings.png" alt=""
